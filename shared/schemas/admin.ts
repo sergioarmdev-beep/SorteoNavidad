@@ -41,18 +41,31 @@ export type FamilyUpdateInput = z.infer<typeof familyUpdateSchema>
  *
  * `familyId` es obligatorio para participantes: sin familia no se puede
  * inscribir en ningún evento (ver `admin-enrollments.service.ts`).
+ * `genderCategory` es obligatorio para participantes: el género se declara al
+ * crear la cuenta, no al inscribirla en un evento.
  */
-export const adminUserProvisionSchema = z.object({
-  username: usernameSchema,
-  displayName: z
-    .string()
-    .trim()
-    .min(1, 'El nombre no puede estar vacío')
-    .max(120, 'El nombre no puede superar los 120 caracteres'),
-  accountType: z.enum(['admin', 'participant']),
-  familyId: z.string().uuid('La familia no es válida').optional(),
-  password: passwordSchema.optional(),
-})
+export const adminUserProvisionSchema = z
+  .object({
+    username: usernameSchema,
+    displayName: z
+      .string()
+      .trim()
+      .min(1, 'El nombre no puede estar vacío')
+      .max(120, 'El nombre no puede superar los 120 caracteres'),
+    accountType: z.enum(['admin', 'participant']),
+    familyId: z.string().uuid('La familia no es válida').optional(),
+    genderCategory: genderCategorySchema.optional(),
+    password: passwordSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.accountType === 'participant' && !data.genderCategory) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['genderCategory'],
+        message: 'El género es obligatorio para los participantes',
+      })
+    }
+  })
 export type AdminUserProvisionInput = z.infer<typeof adminUserProvisionSchema>
 
 export const userUpdateSchema = nonEmptyPatch(
@@ -60,6 +73,7 @@ export const userUpdateSchema = nonEmptyPatch(
     displayName: z.string().trim().min(1).max(120).optional(),
     status: z.enum(['active', 'disabled']).optional(),
     familyId: z.string().uuid().nullable().optional(),
+    genderCategory: genderCategorySchema.optional(),
   }),
 )
 export type UserUpdateInput = z.infer<typeof userUpdateSchema>
@@ -86,14 +100,12 @@ export const enrollmentCreateSchema = z.object({
   userId: z.string().uuid(),
   familyId: z.string().uuid().optional(),
   displayName: z.string().trim().min(1).max(120).optional(),
-  genderCategory: genderCategorySchema.default('neutral'),
 })
 export type EnrollmentCreateInput = z.infer<typeof enrollmentCreateSchema>
 
 export const enrollmentUpdateSchema = nonEmptyPatch(
   z.object({
     displayName: z.string().trim().min(1).max(120).optional(),
-    genderCategory: genderCategorySchema.optional(),
     membershipStatus: membershipStatusSchema.optional(),
   }),
 )
@@ -101,7 +113,6 @@ export type EnrollmentUpdateInput = z.infer<typeof enrollmentUpdateSchema>
 
 export const enrollmentBulkSchema = z.object({
   familyId: z.string().uuid().optional(),
-  genderCategory: genderCategorySchema.default('neutral'),
 })
 export type EnrollmentBulkInput = z.infer<typeof enrollmentBulkSchema>
 

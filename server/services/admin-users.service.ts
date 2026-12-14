@@ -10,9 +10,9 @@ import {
   deleteProfileRecord,
   getProfileRecord,
   listParticipantSummaries,
+  listProfileRecords,
   toParticipantSummary,
   updateProfileRecord,
-  type ProfileRow,
 } from '../repositories/profiles.repository'
 import { familyNameMap, getFamilyRecord } from '../repositories/families.repository'
 import {
@@ -46,15 +46,11 @@ export async function listAccounts(event: H3Event, query: unknown = {}) {
   const admin = useSupabaseAdmin(event)
   const rows = await listParticipantSummaries(admin, parsed.data)
   if (parsed.data.accountType === 'participant') return { accounts: rows }
-  // Include admins by listing all profiles and resolving family names.
-  const { data, error } = await admin
-    .from('profiles')
-    .select('id, username, display_name, account_type, status, family_id, created_at, updated_at')
-    .order('username', { ascending: true })
-  if (error) throw createError({ statusCode: 500, statusMessage: 'Failed to list accounts' })
+  // Include admins too: list every matching profile and resolve family names.
+  const allRows = await listProfileRecords(admin, parsed.data)
   const names = await familyNameMap(admin)
   return {
-    accounts: ((data ?? []) as ProfileRow[]).map((row) =>
+    accounts: allRows.map((row) =>
       toParticipantSummary(row, row.family_id ? names.get(row.family_id) ?? null : null),
     ),
   }

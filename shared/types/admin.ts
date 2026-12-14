@@ -29,6 +29,7 @@ export type ParticipantSummary = {
   status: AccountStatus
   familyId: string | null
   familyName: string | null
+  genderCategory: GenderCategory
   createdAt: string
   updatedAt: string
 }

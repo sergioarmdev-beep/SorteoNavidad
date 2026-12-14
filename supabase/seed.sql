@@ -4,12 +4,17 @@
 -- WARNING: development/demo data only. It creates deterministic Supabase Auth
 -- users with known passwords. Never run this against production.
 --
--- Prerequisites: migrations 202612110001 .. 202612110004 applied.
+-- Prerequisites: migrations 202612110001 .. 202612110004 and
+-- 202612120003_profile_gender_and_username_spaces applied.
 -- Safe to re-run: every insert is idempotent (ON CONFLICT DO NOTHING).
+-- To remove this seed data again, apply 202612120002_remove_seed_data.sql.
 --
 -- Accounts (internal email domain users.sorteonavidad.local):
 --   seed.admin        / Seed-Admin-2026!
 --   seed.p01..seed.p70 (10 families of 7; password = Familia-01 .. Familia-10)
+--
+-- The gender category belongs to the account (profiles.gender_category); the
+-- enrollment snapshot is filled by the database trigger from the profile.
 --
 -- Event: "Sorteo Navidad 2026 (seed)", status = drawn, with one current
 -- draw execution, a full one-to-one ring of assignments and one presentation
@@ -95,14 +100,19 @@ on conflict (id) do nothing;
 -- ---------------------------------------------------------------------------
 -- 3. Profiles
 -- ---------------------------------------------------------------------------
-insert into public.profiles (id, username, display_name, account_type, status, family_id)
+insert into public.profiles (id, username, display_name, account_type, status, family_id, gender_category)
 select
   ('5eed2000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid,
   'seed.p' || lpad(i::text, 2, '0'),
   'Participante Seed ' || lpad(i::text, 2, '0'),
   'participant',
   'active',
-  ('5eed1000-0000-4000-8000-' || lpad(to_hex(((i - 1) / 7) + 1), 12, '0'))::uuid
+  ('5eed1000-0000-4000-8000-' || lpad(to_hex(((i - 1) / 7) + 1), 12, '0'))::uuid,
+  case
+    when mod(i, 10) = 0 then 'neutral'
+    when mod(i, 2) = 0 then 'female'
+    else 'male'
+  end::public.gender_category
 from generate_series(1, 70) as i
 on conflict (id) do nothing;
 
@@ -141,18 +151,13 @@ with participants as (
   where p.username like 'seed.p%'
 )
 insert into public.event_members (
-  event_id, user_id, family_id, display_name_snapshot, gender_category, membership_status
+  event_id, user_id, family_id, display_name_snapshot, membership_status
 )
 select
   '5eed3000-0000-4000-8000-000000000001'::uuid,
   p.id,
   p.family_id,
   p.display_name,
-  case
-    when mod(p.idx, 10) = 0 then 'neutral'
-    when mod(p.idx, 2) = 0 then 'female'
-    else 'male'
-  end::public.gender_category,
   'active'
 from participants p
 on conflict (event_id, user_id) do nothing;
@@ -220,3 +225,7 @@ from members m
 on conflict (execution_id, participant_id) do nothing;
 
 commit;
+
+
+
+--no hagas esto es solo para preubas

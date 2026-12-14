@@ -257,6 +257,31 @@ async function main(): Promise<void> {
     const memberC = memberByUser.get(userC)!
     const memberD = memberByUser.get(userD)!
 
+    // Gender lives on the profile (account): the enrollment snapshot is derived.
+    const seededGenders = await admin
+      .from('event_members')
+      .select('id, gender_category')
+      .in('id', [memberA, memberB])
+    assert(
+      !seededGenders.error &&
+        seededGenders.data?.every((row) => row.gender_category === 'neutral'),
+      'enrollment gender comes from the profile',
+    )
+
+    expectOk(
+      await admin.from('profiles').update({ gender_category: 'female' }).eq('id', userA),
+      'profile gender updated',
+    )
+    const syncedGender = await admin
+      .from('event_members')
+      .select('gender_category')
+      .eq('id', memberA)
+      .single()
+    assert(
+      !syncedGender.error && syncedGender.data?.gender_category === 'female',
+      'profile gender change propagates to enrollments',
+    )
+
     const execution = await admin
       .from('draw_executions')
       .insert({

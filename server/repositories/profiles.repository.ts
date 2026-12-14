@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AccountStatus, AccountType } from '../../shared/types/auth'
+import type { GenderCategory } from '../../shared/types/domain'
 import type { ParticipantSummary } from '../../shared/types/admin'
 import { familyNameMap } from './families.repository'
 import { isUniqueViolation, throwDbError } from '../utils/db-errors'
@@ -11,12 +12,13 @@ export type ProfileRow = {
   account_type: AccountType
   status: AccountStatus
   family_id: string | null
+  gender_category: GenderCategory
   created_at: string
   updated_at: string
 }
 
 export const PROFILE_COLUMNS =
-  'id, username, display_name, account_type, status, family_id, created_at, updated_at'
+  'id, username, display_name, account_type, status, family_id, gender_category, created_at, updated_at'
 
 export function toParticipantSummary(
   row: ProfileRow,
@@ -30,6 +32,7 @@ export function toParticipantSummary(
     status: row.status,
     familyId: row.family_id,
     familyName,
+    genderCategory: row.gender_category,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -77,6 +80,7 @@ export async function createProfileRecord(
     accountType: AccountType
     status?: AccountStatus
     familyId: string | null
+    genderCategory: GenderCategory
   },
 ): Promise<ProfileRow> {
   const { data, error } = await client
@@ -88,6 +92,7 @@ export async function createProfileRecord(
       account_type: input.accountType,
       status: input.status ?? 'active',
       family_id: input.familyId,
+      gender_category: input.genderCategory,
     })
     .select(PROFILE_COLUMNS)
     .single()
@@ -107,12 +112,14 @@ export async function updateProfileRecord(
     displayName?: string
     status?: AccountStatus
     familyId?: string | null
+    genderCategory?: GenderCategory
   },
 ): Promise<ProfileRow> {
   const patch: Record<string, unknown> = {}
   if (input.displayName !== undefined) patch.display_name = input.displayName
   if (input.status !== undefined) patch.status = input.status
   if (input.familyId !== undefined) patch.family_id = input.familyId
+  if (input.genderCategory !== undefined) patch.gender_category = input.genderCategory
   const { data, error } = await client
     .from('profiles')
     .update(patch)

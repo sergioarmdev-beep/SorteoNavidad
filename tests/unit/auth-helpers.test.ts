@@ -8,13 +8,24 @@ import {
 } from '../../server/utils/session-version'
 
 describe('identity helpers', () => {
-  it('normaliza el usuario a minúsculas y sin espacios', () => {
+  it('normaliza el usuario a minúsculas y sin espacios externos', () => {
     expect(normalizeUsername('  Maria.Gomez ')).toBe('maria.gomez')
+    expect(normalizeUsername('  Mario Quispe ')).toBe('mario quispe')
   })
 
   it('construye el email interno a partir del usuario normalizado', () => {
     expect(buildInternalEmail('  Maria.Gomez ', 'users.example.test')).toBe(
       'maria.gomez@users.example.test',
+    )
+  })
+
+  it('codifica los espacios internos sin colisiones con usuarios existentes', () => {
+    expect(buildInternalEmail('Mario Quispe', 'users.example.test')).toBe(
+      'mario~20quispe@users.example.test',
+    )
+    // Un usuario literal con la secuencia de escape no puede colisionar.
+    expect(buildInternalEmail('mario.20quispe', 'users.example.test')).toBe(
+      'mario.20quispe@users.example.test',
     )
   })
 })

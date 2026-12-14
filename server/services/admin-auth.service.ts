@@ -12,7 +12,7 @@ export async function provisionUser(event: H3Event, input: unknown) {
   const adminUser = await requireAdminUser(event)
   // `parseInput` devuelve los detalles por campo en `data.issues`: la UI puede
   // mostrar qué falla en lugar de un "Invalid payload" sin más.
-  const { username, displayName, accountType, familyId } = parseInput(
+  const { username, displayName, accountType, familyId, genderCategory } = parseInput(
     adminUserProvisionSchema,
     input,
   )
@@ -94,6 +94,7 @@ export async function provisionUser(event: H3Event, input: unknown) {
     account_type: accountType,
     status: 'active',
     family_id: accountType === 'participant' ? familyId : null,
+    gender_category: genderCategory ?? 'neutral',
   })
 
   if (profileError) {
@@ -109,8 +110,19 @@ export async function provisionUser(event: H3Event, input: unknown) {
     action: 'user.create',
     entityType: 'profile',
     entityId: created.user.id,
-    metadata: { username: normalized, accountType, familyId: familyId ?? null },
+    metadata: {
+      username: normalized,
+      accountType,
+      familyId: familyId ?? null,
+      genderCategory: genderCategory ?? 'neutral',
+    },
   })
 
-  return { id: created.user.id, username: normalized, accountType, familyId: familyId ?? null }
+  return {
+    id: created.user.id,
+    username: normalized,
+    accountType,
+    familyId: familyId ?? null,
+    genderCategory: genderCategory ?? 'neutral',
+  }
 }

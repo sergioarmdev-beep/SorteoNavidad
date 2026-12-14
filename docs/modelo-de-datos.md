@@ -26,8 +26,11 @@ Campos conceptuales:
 - id
 - user_id
 - display_name
+- gender_category (`female`, `male`, `neutral`)
 - created_at
 - updated_at
+
+La categoría de género pertenece a la cuenta y se declara al crearla; las inscripciones a eventos heredan ese valor (ver `docs/domain-schema.md`).
 
 Los participantes no podrán editar su perfil directamente.
 

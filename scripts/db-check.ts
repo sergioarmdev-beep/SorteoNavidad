@@ -37,6 +37,11 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
 const TABLES: Array<{ table: string; columns: string }> = [
   { table: 'events', columns: 'id, name, year, event_date, budget, status, created_at, updated_at' },
   {
+    table: 'profiles',
+    columns:
+      'id, username, display_name, account_type, status, family_id, gender_category, created_at, updated_at',
+  },
+  {
     table: 'event_members',
     columns:
       'id, event_id, user_id, family_id, display_name_snapshot, gender_category, membership_status, created_at, updated_at',
@@ -141,7 +146,7 @@ async function main() {
 
   if (failures.length > 0) {
     console.error(
-      `\nDB CHECK FAILED (${failures.length}). Apply supabase/migrations/202612110003_domain_schema.sql, 202612110004_audit_log.sql, 202612110005_draw_execution.sql, 202612110006_presentation_status.sql and 202612110007_presentation_state.sql, then retry.`,
+      `\nDB CHECK FAILED (${failures.length}). Apply supabase/migrations/202612110003_domain_schema.sql, 202612110004_audit_log.sql, 202612110005_draw_execution.sql, 202612110006_presentation_status.sql, 202612110007_presentation_state.sql, 202612120003_profile_gender_and_username_spaces.sql and 202612120004_initial_family_accounts.sql, then retry.`,
     )
     process.exitCode = 1
     return

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
 import { hashPassword } from '../../../server/utils/password'
+import type { GenderCategory } from '../../../shared/types/domain'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { waitForHydration } from './hydration'
 
@@ -102,14 +103,25 @@ async function createAuthUser(
  * Creates an admin, a family and `participantCount` participants. The
  * participants already belong to the family so the UI test only has to cover
  * the event + enrollment part of the flow.
+ *
+ * Gender now belongs to the account, so callers can pass the exact
+ * `genders` distribution they need (defaults to a cycle of female/male/neutral).
  */
-export async function setupFixture(participantCount = 70): Promise<E2EFixture> {
+export async function setupFixture(
+  participantCount = 70,
+  genders?: GenderCategory[],
+): Promise<E2EFixture> {
   const admin = serviceClient()
   const suffix = randomBytes(4).toString('hex')
   const adminUsername = `${E2E_USERNAME_PREFIX}.admin.${suffix}`
   const participantUsername = `${E2E_USERNAME_PREFIX}.p.${suffix}`
   const adminPassword = `E2e-Admin-${randomBytes(8).toString('base64url')}`
   const participantPassword = `E2e-Familia-${randomBytes(8).toString('base64url')}`
+  const cycle: GenderCategory[] = ['female', 'male', 'neutral']
+  const participantGenders = Array.from(
+    { length: participantCount },
+    (_, index) => genders?.[index] ?? cycle[index % cycle.length]!,
+  )
 
   const adminUserId = await createAuthUser(admin, adminUsername, adminPassword, 'admin')
   const { error: adminProfileError } = await admin.from('profiles').upsert({
@@ -160,6 +172,7 @@ export async function setupFixture(participantCount = 70): Promise<E2EFixture> {
       account_type: 'participant',
       status: 'active',
       family_id: family.id,
+      gender_category: participantGenders[index],
     })),
   )
   if (profilesError) {

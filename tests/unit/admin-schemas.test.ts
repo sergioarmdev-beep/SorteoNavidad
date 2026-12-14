@@ -6,6 +6,7 @@ const validParticipant = {
   displayName: 'María Gómez',
   accountType: 'participant' as const,
   familyId: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+  genderCategory: 'female' as const,
   password: 'ClaveSegura2026',
 }
 
@@ -25,12 +26,22 @@ describe('adminUserProvisionSchema', () => {
     expect(result.success).toBe(true)
   })
 
-  it('rechaza un usuario con espacios o tildes con un mensaje explicativo', () => {
-    expect(messagesFor({ ...validParticipant, username: 'maria gomez' }).username).toContain(
-      'El usuario solo admite letras',
-    )
+  it('acepta espacios simples y rechaza tildes o dobles espacios', () => {
+    expect(
+      adminUserProvisionSchema.safeParse({ ...validParticipant, username: 'maria gomez' }).success,
+    ).toBe(true)
     expect(messagesFor({ ...validParticipant, username: 'mañana' }).username).toContain(
       'El usuario solo admite letras',
+    )
+    expect(messagesFor({ ...validParticipant, username: 'maria  gomez' }).username).toContain(
+      'dos espacios',
+    )
+  })
+
+  it('exige el género para los participantes', () => {
+    const { genderCategory: _omitted, ...withoutGender } = validParticipant
+    expect(messagesFor(withoutGender).genderCategory).toContain(
+      'El género es obligatorio',
     )
   })
 
@@ -61,7 +72,7 @@ describe('adminUserProvisionSchema', () => {
   it('devuelve un detalle por campo para que la UI pueda señalarlo', () => {
     const issues = messagesFor({
       ...validParticipant,
-      username: 'maria gomez',
+      username: 'maria  gomez',
       password: 'corta',
     })
     expect(Object.keys(issues).sort()).toEqual(['password', 'username'])

@@ -23,7 +23,7 @@ event_members 1──N draw_presentations (participant)
 profiles 1──N audit_log (actor)
 ```
 
-`event_members` es la inscripción al evento y guarda el snapshot de la pertenencia familiar y del nombre usados en esa edición. Las entidades `families` y `profiles` siguen siendo persistentes; las modificaciones posteriores no reescriben el historial.
+`event_members` es la inscripción al evento y guarda el snapshot de la pertenencia familiar y del nombre usados en esa edición. El género (`gender_category`) se copia de `profiles` mediante un trigger y se mantiene sincronizado; la cuenta es la única fuente de verdad. Las entidades `families` y `profiles` siguen siendo persistentes; las modificaciones posteriores no reescriben el historial.
 
 ## Enums
 
@@ -38,6 +38,11 @@ profiles 1──N audit_log (actor)
 `neutral` es la categoría por defecto y no impone restricciones al algoritmo (RS-08).
 
 ## Tablas y restricciones
+
+### `profiles`
+- `username` normalizado a minúsculas; admite espacios simples internos (sin tildes ni dobles espacios), 3–30 caracteres.
+- `gender_category` pertenece a la cuenta y se declara al crearla (obligatorio para participantes).
+- `sessions_valid_after` invalida sesiones existentes tras un reset familiar.
 
 ### `events`
 - `name`, `year`, `event_date`, `budget`, `status`.
@@ -101,6 +106,7 @@ La aplicación escribe mediante el servidor Nuxt con `service_role` (que omite R
 - Admin de seed: `seed.admin` / `Seed-Admin-2026!`.
 - Evento `Sorteo Navidad 2026 (seed)` en estado `drawn`, con una ejecución vigente, asignaciones uno-a-uno en anillo y una presentación por participante.
 - Es idempotente (`on conflict do nothing`) y solo para desarrollo.
+- Para eliminarlo: migración `202612120002_remove_seed_data.sql`.
 
 Advertencia: crea usuarios reales en Supabase Auth. **No ejecutar en producción.**
 

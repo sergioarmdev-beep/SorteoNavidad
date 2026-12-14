@@ -56,6 +56,7 @@ const submitting = ref(false)
 const newUsername = ref('')
 const newDisplayName = ref('')
 const newFamilyId = ref('')
+const newGender = ref('')
 const createError = ref('')
 
 const createErrors = useFormErrors()
@@ -65,6 +66,7 @@ const editingId = ref<string | null>(null)
 const editDisplayName = ref('')
 const editStatus = ref('active')
 const editFamilyId = ref('')
+const editGender = ref('neutral')
 const editError = ref('')
 const deleteLoading = ref<string | null>(null)
 
@@ -83,6 +85,7 @@ function validateCreateForm(): boolean {
     displayName: newDisplayName.value,
     accountType: 'participant',
     familyId: newFamilyId.value || undefined,
+    genderCategory: newGender.value || undefined,
   })
   if (!result.success) {
     createErrors.setIssues(
@@ -109,11 +112,13 @@ async function onCreateParticipant() {
         displayName: newDisplayName.value,
         accountType: 'participant',
         familyId: newFamilyId.value || undefined,
+        genderCategory: newGender.value,
       },
     })
     newUsername.value = ''
     newDisplayName.value = ''
     newFamilyId.value = ''
+    newGender.value = ''
     formOpen.value = false
     toast.success('Participante creado.')
     await usersData.refresh()
@@ -129,6 +134,7 @@ async function startEdit(user: any) {
   editDisplayName.value = user.displayName || ''
   editStatus.value = user.status
   editFamilyId.value = user.familyId || ''
+  editGender.value = user.genderCategory || 'neutral'
   editError.value = ''
   editErrors.clear()
   await nextTick()
@@ -143,6 +149,7 @@ async function onUpdate(user: any) {
       displayName: editDisplayName.value || undefined,
       status: editStatus.value,
       familyId: editFamilyId.value || null,
+      genderCategory: editGender.value,
     })
     editingId.value = null
     toast.success('Participante actualizado.')
@@ -217,7 +224,7 @@ async function onDelete(id: string, username: string) {
           label="Usuario"
           name="username"
           v-model="newUsername"
-          placeholder="seed.p01"
+          placeholder="mario quispe"
           required
           :error="createErrors.errorFor('username')"
         />
@@ -225,10 +232,22 @@ async function onDelete(id: string, username: string) {
           label="Nombre"
           name="displayName"
           v-model="newDisplayName"
-          placeholder="Participante Seed 01"
+          placeholder="Mario Quispe"
           required
           :error="createErrors.errorFor('displayName')"
         />
+        <AppSelect
+          label="Género"
+          name="genderCategory"
+          v-model="newGender"
+          placeholder="Selecciona un género…"
+          required
+          :error="createErrors.errorFor('genderCategory')"
+        >
+          <option value="female">Femenino</option>
+          <option value="male">Masculino</option>
+          <option value="neutral">Neutral</option>
+        </AppSelect>
         <AppSelect
           label="Familia"
           name="familyId"
@@ -242,7 +261,8 @@ async function onDelete(id: string, username: string) {
           </option>
         </AppSelect>
         <p class="col-span-full text-xs text-slate-500">
-          La familia es obligatoria: los participantes se asignan a una familia y usan la contraseña definida en la familia.
+          El género se define aquí y se aplica a todos los eventos en los que se inscriba el participante.
+          La familia es obligatoria: los participantes usan la contraseña definida en la familia.
         </p>
         <div class="col-span-full flex items-center gap-2 pt-1">
           <AppButton type="submit" :loading="submitting">Crear participante</AppButton>
@@ -275,6 +295,16 @@ async function onDelete(id: string, username: string) {
         <AppSelect label="Estado" name="status" v-model="editStatus" :error="editErrors.errorFor('status')">
           <option value="active">Activo</option>
           <option value="disabled">Deshabilitado</option>
+        </AppSelect>
+        <AppSelect
+          label="Género"
+          name="genderCategory"
+          v-model="editGender"
+          :error="editErrors.errorFor('genderCategory')"
+        >
+          <option value="female">Femenino</option>
+          <option value="male">Masculino</option>
+          <option value="neutral">Neutral</option>
         </AppSelect>
         <AppSelect
           label="Familia"
@@ -324,6 +354,7 @@ async function onDelete(id: string, username: string) {
               <tr class="border-b border-slate-200 bg-slate-50/70">
                 <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Usuario</th>
                 <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Nombre</th>
+                <th scope="col" class="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">Género</th>
                 <th scope="col" class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Familia</th>
                 <th scope="col" class="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">Estado</th>
                 <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Acciones</th>
@@ -333,6 +364,9 @@ async function onDelete(id: string, username: string) {
               <tr v-for="user in filteredUsers" :key="user.id" class="transition-colors hover:bg-emerald-50/30">
                 <td class="px-5 py-3.5 font-medium text-slate-900">{{ user.username }}</td>
                 <td class="px-5 py-3.5 text-slate-500">{{ user.displayName || '—' }}</td>
+                <td class="px-5 py-3.5 text-center">
+                  <StatusBadge kind="gender" :value="user.genderCategory" />
+                </td>
                 <td class="px-5 py-3.5 text-slate-500">{{ user.familyName || 'Sin familia' }}</td>
                 <td class="px-5 py-3.5 text-center">
                   <StatusBadge kind="account" :value="user.status" />
@@ -356,7 +390,10 @@ async function onDelete(id: string, username: string) {
               <div class="min-w-0">
                 <p class="font-semibold text-slate-900">{{ user.username }}</p>
                 <p class="mt-0.5 text-xs text-slate-500">{{ user.displayName || 'Sin nombre' }}</p>
-                <p class="mt-0.5 text-xs text-slate-500">{{ user.familyName || 'Sin familia' }}</p>
+                <p class="mt-0.5 text-xs text-slate-500">
+                  {{ user.familyName || 'Sin familia' }} ·
+                  <StatusBadge kind="gender" :value="user.genderCategory" />
+                </p>
               </div>
               <StatusBadge kind="account" :value="user.status" />
             </div>

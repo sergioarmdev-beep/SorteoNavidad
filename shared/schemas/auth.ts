@@ -6,8 +6,12 @@ export const usernameSchema = z
   .min(3, 'El usuario debe tener al menos 3 caracteres')
   .max(30, 'El usuario no puede superar los 30 caracteres')
   .regex(
-    /^[a-z0-9._-]+$/i,
-    'El usuario solo admite letras, números, punto, guion y guion bajo (sin espacios ni tildes)',
+    /^[a-z0-9._ -]+$/i,
+    'El usuario solo admite letras, números, espacios, punto, guion y guion bajo (sin tildes ni otros símbolos)',
+  )
+  .refine(
+    (value) => !/ {2,}/.test(value),
+    'El usuario no puede tener dos espacios seguidos',
   )
 
 export const passwordSchema = z

@@ -8,6 +8,7 @@ import {
   type E2EFixture,
 } from './helpers/fixture'
 import { waitForHydration } from './helpers/hydration'
+import type { GenderCategory } from '../../shared/types/domain'
 
 /**
  * Motor de sorteo (Fase 4): ejecución transaccional e idempotente.
@@ -26,14 +27,14 @@ test.describe('motor de sorteo', () => {
   let api: APIRequestContext | null = null
   let eventId = ''
   const participantIds: string[] = []
-  const genders = ['female', 'female', 'male', 'male', 'neutral', 'female']
+  const genders: GenderCategory[] = ['female', 'female', 'male', 'male', 'neutral', 'female']
 
   test.beforeAll(async () => {
     test.skip(
       !hasSupabaseEnv(),
       'Requiere NUXT_PUBLIC_SUPABASE_URL, NUXT_PUBLIC_SUPABASE_KEY y NUXT_SUPABASE_SERVICE_ROLE_KEY en .env',
     )
-    fixture = await setupFixture(genders.length)
+    fixture = await setupFixture(genders.length, genders)
     participantIds.push(...fixture.participantIds)
   })
 
@@ -66,7 +67,6 @@ test.describe('motor de sorteo', () => {
         data: {
           userId,
           displayName: `Sorteo ${index + 1}`,
-          genderCategory: genders[index],
         },
       })
       expect(enroll.status(), `inscripción ${index + 1}`).toBe(200)

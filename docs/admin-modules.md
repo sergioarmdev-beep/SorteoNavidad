@@ -55,10 +55,12 @@ El guard de cliente (`app/middleware/admin.ts`) redirige a `/` cuando el usuario
 | --- | --- | --- |
 | `GET` | `/api/admin/users?accountType=participant&familyId=&status=` | Listado filtrable |
 | `POST` | `/api/admin/users` | Alta de admin o participante (el primer participante de una familia fija la contraseña compartida) |
-| `PATCH` | `/api/admin/users/:id` | Nombre, estado (activo/deshabilitado), familia |
+| `PATCH` | `/api/admin/users/:id` | Nombre, estado (activo/deshabilitado), familia y género |
 | `DELETE` | `/api/admin/users/:id` | Baja (no puede tener inscripciones ni ejecuciones de sorteo) |
 
 La **familia es obligatoria** para un participante: sin ella no se puede inscribir en ningún evento (`Participant has no family`). La UI la ofrece en un desplegable con el listado de familias, no como un UUID escrito a mano.
+
+El **género es obligatorio** al crear un participante y solo se edita desde la cuenta; las inscripciones lo heredan.
 
 La contraseña de un participante debe coincidir con la **contraseña compartida de su familia**; si la familia todavía no tiene credencial, el primer participante la fija.
 
@@ -72,7 +74,8 @@ El servidor valida el cuerpo con Zod y responde `400` con el detalle por campo:
   "statusMessage": "Invalid payload",
   "data": {
     "issues": [
-      { "path": "username", "message": "El usuario solo admite letras, números, punto, guion y guion bajo (sin espacios ni tildes)" },
+      { "path": "username", "message": "El usuario solo admite letras, números, espacios, punto, guion y guion bajo (sin tildes ni otros símbolos)" },
+      { "path": "genderCategory", "message": "El género es obligatorio para los participantes" },
       { "path": "password", "message": "La contraseña debe tener al menos 8 caracteres" }
     ]
   }
@@ -111,10 +114,10 @@ El reset **invalida las sesiones abiertas** de los miembros: se actualiza `profi
 | `GET` | `/api/admin/events/:id/members` | Inscripciones del evento |
 | `POST` | `/api/admin/events/:id/members` | Inscribir un participante |
 | `POST` | `/api/admin/events/:id/members/bulk` | Inscripción masiva (opcionalmente filtrada por familia) |
-| `PATCH` | `/api/admin/events/:id/members/:memberId` | Editar snapshot / género / estado de la inscripción |
+| `PATCH` | `/api/admin/events/:id/members/:memberId` | Editar snapshot / estado de la inscripción |
 | `DELETE` | `/api/admin/events/:id/members/:memberId` | Quitar la inscripción |
 
-Las inscripciones **solo son mutables mientras el evento está en `draft` o `ready`** (`assertEnrollmentMutable`). Un participante deshabilitado no se puede inscribir; un participante sin familia tampoco.
+Las inscripciones **solo son mutables mientras el evento está en `draft` o `ready`** (`assertEnrollmentMutable`). Un participante deshabilitado no se puede inscribir; un participante sin familia tampoco. El género no se define aquí: se toma de la cuenta del participante (`profiles.gender_category`) y la base de datos lo mantiene sincronizado con un trigger.
 
 ### Estados del evento
 

@@ -54,7 +54,7 @@
 
 **RS-06.** El algoritmo intentará maximizar las asignaciones entre categorías de género diferentes siempre que sea matemáticamente posible.
 
-**RS-07.** La categoría de género será declarada explícitamente para el evento. No se inferirá a partir del nombre.
+**RS-07.** La categoría de género será declarada explícitamente al crear la cuenta del participante. No se inferirá a partir del nombre ni se asignará al inscribirlo en un evento.
 
 **RS-08.** Una categoría no especificada será neutral y no impondrá restricciones.
 

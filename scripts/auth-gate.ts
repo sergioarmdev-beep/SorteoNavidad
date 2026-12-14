@@ -236,6 +236,7 @@ async function main(): Promise<void> {
             displayName: `Gate ${username}`,
             accountType: 'participant',
             familyId,
+            genderCategory: 'female',
             password: sharedPassword,
           }),
         },

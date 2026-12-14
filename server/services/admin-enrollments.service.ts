@@ -70,7 +70,7 @@ export async function addEnrollment(event: H3Event, eventId: string, input: unkn
     userId: profile.id,
     familyId,
     displayNameSnapshot: data.displayName ?? profile.display_name ?? profile.username,
-    genderCategory: data.genderCategory,
+    genderCategory: profile.gender_category,
   })
   await recordAdminAction(event, actor, {
     action: 'enrollment.create',
@@ -95,7 +95,6 @@ export async function bulkEnroll(event: H3Event, eventId: string, input: unknown
     const family = await getFamilyRecord(admin, data.familyId)
     if (!family) throw createError({ statusCode: 400, statusMessage: 'Family not found' })
   }
-
   const [profiles, enrolledIds] = await Promise.all([
     listProfileRecords(admin, { accountType: 'participant', status: 'active', familyId: data.familyId }),
     listEventUserIds(admin, eventId),
@@ -107,7 +106,7 @@ export async function bulkEnroll(event: H3Event, eventId: string, input: unknown
     userId: profile.id,
     familyId: profile.family_id!,
     displayNameSnapshot: profile.display_name ?? profile.username,
-    genderCategory: data.genderCategory,
+    genderCategory: profile.gender_category,
   }))
   await bulkCreateEventMemberRecords(admin, rows)
 
@@ -147,7 +146,6 @@ export async function updateEnrollment(
 
   const updated = await updateEventMemberRecord(admin, memberId, {
     displayNameSnapshot: data.displayName,
-    genderCategory: data.genderCategory,
     membershipStatus: data.membershipStatus,
   })
   await recordAdminAction(event, actor, {

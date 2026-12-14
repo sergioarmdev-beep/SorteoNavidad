@@ -3,14 +3,14 @@
 Objetivo: validar el modelo **identidad individual + contraseña familiar compartida** (participantes) y **credenciales individuales robustas** (admins) antes de construir el resto del sistema.
 
 ## Decisiones aplicadas (confirmadas)
-- Identificador de login: **`username` único** (normalizado a minúsculas).
+- Identificador de login: **`username` único** (normalizado a minúsculas; admite espacios simples internos, sin tildes).
 - Recuperación/restablecimiento de contraseña: **solo admin**.
 
 ## Implementación
 - Migraciones:
   - `supabase/migrations/202612110001_auth_prototype.sql`: `families`, `family_credentials`, `profiles` + RLS base. El bootstrap del admin solo inserta el perfil si el usuario de Auth ya existe (permite reproducir el esquema desde cero).
   - `supabase/migrations/202612110002_auth_session_version.sql`: columna `profiles.sessions_valid_after` para invalidar sesiones existentes.
-- Login server-side: `POST /api/auth/login` (`username` + `password`) → resuelve el perfil por `username`, autentica contra Supabase Auth usando email interno `<username>@<dominio-interno>` y devuelve sesión por cookies.
+- Login server-side: `POST /api/auth/login` (`username` + `password`) → resuelve el perfil por `username`, autentica contra Supabase Auth usando email interno `<username>@<dominio-interno>` (los espacios se codifican como `~20`, p. ej. `mario~20quispe@…`) y devuelve sesión por cookies.
 - Sesión actual: `GET /api/auth/me`. Logout: `POST /api/auth/logout`.
 - Admin-only: `POST /api/admin/families`, `POST /api/admin/users` (provisiona usuario), `POST /api/admin/family-password` (resetea contraseña familiar y la sincroniza a todos los miembros).
 - Consulta autorizada (patrón): `GET /api/me/assignment` exige sesión y consulta solo por identidad de sesión (no acepta `userId` del cliente).

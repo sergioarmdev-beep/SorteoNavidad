@@ -15,7 +15,7 @@ import {
   statusLabel,
 } from '#shared/utils/labels'
 import type { EnrollmentSummary } from '#shared/types/admin'
-import type { EventStatus, GenderCategory, MembershipStatus } from '#shared/types/domain'
+import type { EventStatus, MembershipStatus } from '#shared/types/domain'
 import type { DrawExecutionSummary } from '#shared/types/draw'
 import EventStepper from '~/components/EventStepper.vue'
 
@@ -81,8 +81,6 @@ const editingEnrollment = computed(
   () => enrollments.value.find((member) => member.id === editingEnrollmentId.value) ?? null,
 )
 const editEnrollmentName = ref('')
-// AppSelect models are plain strings; the casts happen when submitting.
-const editEnrollmentGender = ref('neutral')
 const editEnrollmentStatus = ref('active')
 const enrollmentEditError = ref('')
 const enrollmentEditErrors = useFormErrors()
@@ -99,12 +97,10 @@ const editError = ref('')
 const adding = ref(false)
 const newUserId = ref('')
 const newDisplayName = ref('')
-const newGender = ref('neutral')
 const addError = ref('')
 
 const bulking = ref(false)
 const bulkFamilyId = ref('')
-const bulkGender = ref('neutral')
 const bulkError = ref('')
 const bulkResult = ref<{ enrolled: number; skipped: number; totalActiveParticipants: number } | null>(null)
 
@@ -281,11 +277,9 @@ async function onAddEnrollment() {
     await addEnrollment(eventId, {
       userId: newUserId.value,
       displayName: newDisplayName.value || undefined,
-      genderCategory: newGender.value,
     })
     newUserId.value = ''
     newDisplayName.value = ''
-    newGender.value = 'neutral'
     toast.success('Participante inscrito.')
     await enrollmentsData.refresh()
     await availableData.refresh()
@@ -303,7 +297,6 @@ async function onBulkEnroll() {
   try {
     bulkResult.value = await bulkEnroll(eventId, {
       familyId: bulkFamilyId.value || undefined,
-      genderCategory: bulkGender.value,
     })
     toast.success('Inscripción en bloque completada.')
     await enrollmentsData.refresh()
@@ -319,7 +312,6 @@ async function onBulkEnroll() {
 function startEnrollmentEdit(member: EnrollmentSummary) {
   editingEnrollmentId.value = member.id
   editEnrollmentName.value = member.displayNameSnapshot
-  editEnrollmentGender.value = member.genderCategory
   editEnrollmentStatus.value = member.membershipStatus
   enrollmentEditError.value = ''
   enrollmentEditErrors.clear()
@@ -333,7 +325,6 @@ async function onUpdateEnrollment() {
   try {
     await updateEnrollment(eventId, editingEnrollmentId.value, {
       displayNameSnapshot: editEnrollmentName.value || undefined,
-      genderCategory: editEnrollmentGender.value as GenderCategory,
       membershipStatus: editEnrollmentStatus.value as MembershipStatus,
     })
     editingEnrollmentId.value = null
@@ -734,11 +725,9 @@ const statusOptions = computed(() => {
               </option>
             </AppSelect>
             <AppField label="Nombre para el evento" name="displayName" v-model="newDisplayName" placeholder="Opcional" />
-            <AppSelect label="Género" name="gender" v-model="newGender">
-              <option value="neutral">Neutral</option>
-              <option value="female">Femenino</option>
-              <option value="male">Masculino</option>
-            </AppSelect>
+            <p class="text-xs text-slate-500">
+              El género se toma de la cuenta del participante (se define al crear el usuario).
+            </p>
             <AppButton type="submit" block :loading="adding" :disabled="available.length === 0">Inscribir</AppButton>
             <p v-if="available.length === 0" class="text-xs text-slate-500">
               Todos los participantes activos ya están inscritos.
@@ -760,11 +749,9 @@ const statusOptions = computed(() => {
                 {{ family.name }}
               </option>
             </AppSelect>
-            <AppSelect label="Género" name="gender" v-model="bulkGender">
-              <option value="neutral">Neutral</option>
-              <option value="female">Femenino</option>
-              <option value="male">Masculino</option>
-            </AppSelect>
+            <p class="text-xs text-slate-500">
+              Cada participante se inscribe con el género de su cuenta.
+            </p>
             <AppButton type="submit" block :loading="bulking">Inscribir disponibles</AppButton>
             <AppAlert v-if="bulkError" variant="error">{{ bulkError }}</AppAlert>
           </form>
@@ -806,16 +793,13 @@ const statusOptions = computed(() => {
           v-model="editEnrollmentName"
           :error="enrollmentEditErrors.errorFor('displayNameSnapshot')"
         />
-        <AppSelect
-          label="Género"
-          name="genderCategory"
-          v-model="editEnrollmentGender"
-          :error="enrollmentEditErrors.errorFor('genderCategory')"
-        >
-          <option value="neutral">Neutral</option>
-          <option value="female">Femenino</option>
-          <option value="male">Masculino</option>
-        </AppSelect>
+        <div class="space-y-1">
+          <span class="block text-xs font-medium text-slate-600">Género</span>
+          <div class="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
+            <StatusBadge v-if="editingEnrollment" kind="gender" :value="editingEnrollment.genderCategory" />
+            <span class="text-xs text-slate-500">Se edita en la cuenta del participante</span>
+          </div>
+        </div>
         <AppSelect
           label="Estado"
           name="membershipStatus"

@@ -75,26 +75,23 @@ test.describe('módulos administrativos', () => {
     await waitForHydration(page)
 
     await page.getByRole('button', { name: 'Nuevo participante' }).click()
-    await page.getByLabel('Usuario').fill('usuario con espacios')
+    await page.getByLabel('Usuario').fill('mañana')
     await page.getByLabel('Nombre').fill('Participante Inválido')
-    await page.getByLabel('Contraseña').fill('corta')
+    await page.locator('select[name="genderCategory"]').selectOption('female')
     await page.locator('select[name="familyId"]').selectOption(uiFamilyId)
     await page.getByRole('button', { name: 'Crear participante' }).click()
 
-    // El motivo exacto aparece bajo cada campo (no un "Invalid payload" genérico).
+    // El motivo exacto aparece bajo el campo (no un "Invalid payload" genérico).
     const fieldErrors = page.locator('p[id$="-error"]')
     await expect(
-      fieldErrors.filter({ hasText: 'El usuario solo admite letras, números, punto, guion y guion bajo' }),
-    ).toBeVisible()
-    await expect(
-      fieldErrors.filter({ hasText: 'La contraseña debe tener al menos 8 caracteres' }),
+      fieldErrors.filter({ hasText: 'El usuario solo admite letras' }),
     ).toBeVisible()
 
     // Y el aviso resume los campos que fallan.
     await expect(page.getByText('Usuario: El usuario solo admite')).toBeVisible()
 
     // No se creó ningún participante con esos datos.
-    await expect(page.getByRole('cell', { name: 'usuario con espacios' })).toHaveCount(0)
+    await expect(page.getByRole('cell', { name: 'mañana' })).toHaveCount(0)
   })
 
   test('registra un participante en la familia', async ({ page }) => {
@@ -106,7 +103,7 @@ test.describe('módulos administrativos', () => {
     const username = `e2e.ui.${fixture!.suffix}`
     await page.getByLabel('Usuario').fill(username)
     await page.getByLabel('Nombre').fill('Participante UI')
-    await page.getByLabel('Contraseña').fill(fixture!.participantPassword)
+    await page.locator('select[name="genderCategory"]').selectOption('female')
     await page.locator('select[name="familyId"]').selectOption(uiFamilyId)
     await page.getByRole('button', { name: 'Crear participante' }).click()
 
@@ -121,7 +118,7 @@ test.describe('módulos administrativos', () => {
     await page.getByRole('button', { name: 'Nuevo participante' }).click()
     await page.getByLabel('Usuario').fill(`e2e.ui.${fixture!.suffix}`)
     await page.getByLabel('Nombre').fill('Participante duplicado')
-    await page.getByLabel('Contraseña').fill(fixture!.participantPassword)
+    await page.locator('select[name="genderCategory"]').selectOption('male')
     await page.locator('select[name="familyId"]').selectOption(uiFamilyId)
     await page.getByRole('button', { name: 'Crear participante' }).click()
 

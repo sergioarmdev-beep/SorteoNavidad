@@ -161,13 +161,11 @@ export async function updateEventMemberRecord(
   memberId: string,
   input: {
     displayNameSnapshot?: string
-    genderCategory?: GenderCategory
     membershipStatus?: MembershipStatus
   },
 ): Promise<EventMemberRow> {
   const patch: Record<string, unknown> = {}
   if (input.displayNameSnapshot !== undefined) patch.display_name_snapshot = input.displayNameSnapshot
-  if (input.genderCategory !== undefined) patch.gender_category = input.genderCategory
   if (input.membershipStatus !== undefined) patch.membership_status = input.membershipStatus
   const { data, error } = await client
     .from('event_members')

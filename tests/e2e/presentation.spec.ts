@@ -98,7 +98,6 @@ test.describe('revelación individual', () => {
         data: {
           userId,
           displayName: DISPLAY_NAMES[index],
-          genderCategory: 'neutral',
         },
       })
       expect(enroll.status(), `inscripción ${index + 1}`).toBe(200)
